@@ -6,6 +6,7 @@ const dateInput = document.getElementById("todo-date");
 const list = document.getElementById("todo-list");
 
 let todos = loadTodos();
+let lastToggledId = null;
 
 function loadTodos() {
   try {
@@ -26,7 +27,7 @@ function render() {
   if (todos.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-message";
-    empty.textContent = "아직 등록된 할 일이 없어요";
+    empty.textContent = "아직 등록된 할 일이 없어요 🌱";
     list.appendChild(empty);
     return;
   }
@@ -36,6 +37,7 @@ function render() {
   sorted.forEach((todo) => {
     const li = document.createElement("li");
     li.className = "todo-item" + (todo.done ? " done" : "") + (todo.editing ? " editing" : "");
+    li.dataset.id = todo.id;
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
@@ -104,7 +106,14 @@ function render() {
     }
 
     list.appendChild(li);
+
+    if (todo.id === lastToggledId) {
+      li.classList.add("bounce");
+      li.addEventListener("animationend", () => li.classList.remove("bounce"), { once: true });
+    }
   });
+
+  lastToggledId = null;
 }
 
 function addTodo(text, date) {
@@ -117,6 +126,7 @@ function toggleDone(id) {
   const todo = todos.find((t) => t.id === id);
   if (todo) {
     todo.done = !todo.done;
+    lastToggledId = todo.done ? id : null;
     saveTodos();
     render();
   }
@@ -139,9 +149,19 @@ function saveEdit(id, newText, newDate) {
 }
 
 function deleteTodo(id) {
-  todos = todos.filter((t) => t.id !== id);
-  saveTodos();
-  render();
+  const li = list.querySelector(`[data-id="${id}"]`);
+  if (li) {
+    li.classList.add("removing");
+    setTimeout(() => {
+      todos = todos.filter((t) => t.id !== id);
+      saveTodos();
+      render();
+    }, 220);
+  } else {
+    todos = todos.filter((t) => t.id !== id);
+    saveTodos();
+    render();
+  }
 }
 
 form.addEventListener("submit", (e) => {
